@@ -26,3 +26,15 @@ type Organization struct {
 	Projects  int       `json:"projects"`
 	CreatedAt time.Time `json:"created_at"`
 }
+
+type AuditEvent struct {
+	ID               string         `json:"id"`
+	OrganizationID   string         `json:"organization_id"`
+	OrganizationName string         `json:"organization_name,omitempty"`
+	ActorType        string         `json:"actor_type"`
+	Action           string         `json:"action"`
+	TargetType       *string        `json:"target_type"`
+	TargetID         *string        `json:"target_id"`
+	Metadata         map[string]any `json:"metadata"`
+	CreatedAt        time.Time      `json:"created_at"`
+}

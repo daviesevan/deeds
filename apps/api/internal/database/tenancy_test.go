@@ -54,8 +54,15 @@ func TestRLSIsolatesTenants(t *testing.T) {
 
 	for _, org := range []string{orgA, orgB} {
 		err := database.WithTenant(ctx, pool, org, func(tx pgx.Tx) error {
-			_, err := repository.CreateProject(ctx, tx, org, "project of "+org)
-			return err
+			p, err := repository.CreateProject(ctx, tx, org, "project of "+org)
+			if err != nil {
+				return err
+			}
+			return repository.WriteAudit(ctx, tx, repository.AuditEntry{
+				OrgID: org, ActorType: "user", ActorID: "u1",
+				Action: "project.created", TargetType: "project", TargetID: p.ID,
+				Metadata: map[string]any{"name": p.Name},
+			})
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -69,6 +76,13 @@ func TestRLSIsolatesTenants(t *testing.T) {
 		}
 		if len(projects) != 1 || projects[0].Name != "project of "+orgA {
 			t.Fatalf("org A sees %+v, want only its own project", projects)
+		}
+		events, err := repository.ListAuditEvents(ctx, tx, 10)
+		if err != nil {
+			return err
+		}
+		if len(events) != 1 || events[0].OrganizationID != orgA || events[0].Metadata["name"] != "project of "+orgA {
+			t.Fatalf("org A sees audit events %+v, want only its own", events)
 		}
 		return nil
 	})

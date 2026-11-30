@@ -83,7 +83,9 @@ go run ./cmd/migrate status       # also: up, down
 | `GET /v1/projects/:id/api-keys` | session | List a project's keys |
 | `POST /v1/projects/:id/api-keys` | session, owner or admin | Create a key; the response includes the plaintext key once |
 | `DELETE /v1/api-keys/:id` | session, owner or admin | Revoke a key |
+| `GET /v1/notifications` | session | List recent audit events for the active organisation |
 | `GET /v1/admin/organizations` | session, staff | List all organisations |
+| `GET /v1/admin/notifications` | session, staff | List recent cross-tenant audit events |
 
 ```bash
 curl -H "Authorization: Bearer dk_..." http://localhost:8080/v1/whoami

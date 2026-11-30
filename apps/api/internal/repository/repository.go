@@ -95,6 +95,47 @@ func WriteAudit(ctx context.Context, tx pgx.Tx, e AuditEntry) error {
 	return err
 }
 
+func scanAuditEvents(rows pgx.Rows) ([]models.AuditEvent, error) {
+	defer rows.Close()
+	events := []models.AuditEvent{}
+	for rows.Next() {
+		var ev models.AuditEvent
+		var rawMeta []byte
+		if err := rows.Scan(&ev.ID, &ev.OrganizationID, &ev.OrganizationName, &ev.ActorType, &ev.Action, &ev.TargetType, &ev.TargetID, &rawMeta, &ev.CreatedAt); err != nil {
+			return nil, err
+		}
+		ev.Metadata = map[string]any{}
+		if len(rawMeta) > 0 {
+			_ = json.Unmarshal(rawMeta, &ev.Metadata)
+		}
+		events = append(events, ev)
+	}
+	return events, rows.Err()
+}
+
+func ListAuditEvents(ctx context.Context, tx pgx.Tx, limit int) ([]models.AuditEvent, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT id, organization_id, '', actor_type, action, target_type, target_id, metadata, created_at
+		FROM audit_log ORDER BY created_at DESC LIMIT $1`, limit)
+	if err != nil {
+		return nil, err
+	}
+	return scanAuditEvents(rows)
+}
+
+func ListAdminAuditEvents(ctx context.Context, pool *pgxpool.Pool, limit int) ([]models.AuditEvent, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT a.id, a.organization_id, coalesce(o.name, a.organization_id),
+		       a.actor_type, a.action, a.target_type, a.target_id, a.metadata, a.created_at
+		FROM audit_log a
+		LEFT JOIN organization o ON o.id = a.organization_id
+		ORDER BY a.created_at DESC LIMIT $1`, limit)
+	if err != nil {
+		return nil, err
+	}
+	return scanAuditEvents(rows)
+}
+
 // ListOrganizations is cross-tenant and staff-only; it reads Better Auth's tables plus project counts
 // through the pool (not a tenant transaction).
 func ListOrganizations(ctx context.Context, pool *pgxpool.Pool) ([]models.Organization, error) {

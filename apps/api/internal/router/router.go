@@ -27,9 +27,11 @@ func New(pool *pgxpool.Pool, authSecret string) *gin.Engine {
 	tenant.GET("/projects/:id/api-keys", h.ListAPIKeys)
 	tenant.POST("/projects/:id/api-keys", h.CreateAPIKey)
 	tenant.DELETE("/api-keys/:id", h.RevokeAPIKey)
+	tenant.GET("/notifications", h.ListNotifications)
 
 	// Deeds staff.
 	session.GET("/admin/organizations", middleware.RequireStaff(), h.ListOrganizations)
+	session.GET("/admin/notifications", middleware.RequireStaff(), h.ListAdminNotifications)
 
 	return r
 }

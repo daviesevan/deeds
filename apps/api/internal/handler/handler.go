@@ -86,6 +86,7 @@ func (h *Handler) CreateProject(c *gin.Context) {
 		return repository.WriteAudit(c, tx, repository.AuditEntry{
 			OrgID: p.OrgID, ActorType: p.ActorType, ActorID: p.ActorID,
 			Action: "project.created", TargetType: "project", TargetID: project.ID,
+			Metadata: map[string]any{"name": name},
 		})
 	})
 	if err != nil {
@@ -156,7 +157,7 @@ func (h *Handler) CreateAPIKey(c *gin.Context) {
 		return repository.WriteAudit(c, tx, repository.AuditEntry{
 			OrgID: p.OrgID, ActorType: p.ActorType, ActorID: p.ActorID,
 			Action: "api_key.created", TargetType: "api_key", TargetID: key.ID,
-			Metadata: map[string]any{"project_id": projectID, "prefix": prefix},
+			Metadata: map[string]any{"project_id": projectID, "prefix": prefix, "name": name},
 		})
 	})
 	if errors.Is(err, repository.ErrNotFound) {
@@ -184,7 +185,7 @@ func (h *Handler) RevokeAPIKey(c *gin.Context) {
 		return repository.WriteAudit(c, tx, repository.AuditEntry{
 			OrgID: p.OrgID, ActorType: p.ActorType, ActorID: p.ActorID,
 			Action: "api_key.revoked", TargetType: "api_key", TargetID: key.ID,
-			Metadata: map[string]any{"project_id": key.ProjectID, "prefix": key.Prefix},
+			Metadata: map[string]any{"project_id": key.ProjectID, "prefix": key.Prefix, "name": key.Name},
 		})
 	})
 	if errors.Is(err, repository.ErrNotFound) {
@@ -210,4 +211,27 @@ func (h *Handler) ListOrganizations(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": orgs})
+}
+
+func (h *Handler) ListNotifications(c *gin.Context) {
+	p := middleware.GetPrincipal(c)
+	var events []models.AuditEvent
+	err := database.WithTenant(c, h.Pool, p.OrgID, func(tx pgx.Tx) (err error) {
+		events, err = repository.ListAuditEvents(c, tx, 25)
+		return err
+	})
+	if err != nil {
+		internalError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": events})
+}
+
+func (h *Handler) ListAdminNotifications(c *gin.Context) {
+	events, err := repository.ListAdminAuditEvents(c, h.Pool, 30)
+	if err != nil {
+		internalError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": events})
 }
