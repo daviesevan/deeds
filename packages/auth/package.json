@@ -1,0 +1,32 @@
+{
+  "name": "@deeds/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/auth.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "migrate": "node --env-file-if-exists=../../.env node_modules/auth/dist/index.mjs migrate --config src/cli.ts -y",
+    "staff:grant": "node --env-file-if-exists=../../.env src/grant-staff.ts"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.29",
+    "nodemailer": "^10.6.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "auth": "1.7.29",
+    "react": "^19.3.1",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "react": "*"
+  }
+}

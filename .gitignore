@@ -1,0 +1,11 @@
+.env
+*.exe
+*.test
+/bin/
+/tmp/
+.DS_Store
+
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo

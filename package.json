@@ -1,0 +1,15 @@
+{
+  "name": "deeds",
+  "private": true,
+  "packageManager": "pnpm@10.18.3",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @deeds/web dev",
+    "dev:admin": "pnpm --filter @deeds/admin dev",
+    "dev:api": "cd apps/api && go run ./cmd",
+    "db:migrate": "pnpm --filter @deeds/auth migrate && cd apps/api && go run ./cmd/migrate up",
+    "staff:grant": "pnpm --filter @deeds/auth staff:grant",
+    "build": "pnpm --filter \"./apps/*\" build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
